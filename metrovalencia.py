@@ -34,7 +34,35 @@ def line_color(n):
     
     raise NotImplemented
 
-def get_stations():
+def fix_station_name(station):
+    # Metrovalencia's API is bugged and stations in line 3 after Rafelbunyol and before Mislata Almassil are displayed with wrong names
+    fixes = {
+                2: "La pobla de Farnals",
+                3: "Massamagrell",
+                4: "Museros",
+                5: "Albalat dels Sorells",
+                6: "Foios",
+                7: "Meliana",
+                8: "Almàssera",
+                9: "Alboraia Peris Aragó",
+                10: "Alboraia Palmaret",
+                11: "Machado",
+                12: "Benimaclet",
+                13: "Facultats - Manuel Broseta",
+                14: "Alameda",
+                15: "Colón",
+                16: "Xàtiva",
+                17: "Àngel Guimerà",
+                18: "Avinguda del Cid",
+                19: "Nou d'Octubre",
+                20: "Mislata"
+            }
+    if station['id'] in fixes:
+        station['name'] = fixes[station['id']]  
+     
+
+
+def get_stations(fix):
     stations_raw = requests.get("https://valencia.opendatasoft.com/api/explore/v2.1/catalog/datasets/fgv-estacions-estaciones/exports/json?lang=es&timezone=Europe%2FBerlin").json()
 
     stations = {}
@@ -46,6 +74,8 @@ def get_stations():
             'lines': [int(x) for x in station['linea'].split(',')],
             'location': station['geo_shape']['geometry']['coordinates'][::-1]
         }
+        if fix:
+            fix_station_name(stations[station_id])
 
     return stations
 
@@ -99,10 +129,12 @@ if __name__ == "__main__":
     parser.add_argument("station", help="The station name or internal ID")
     parser.add_argument("-f", "--format", choices=["minutes", "seconds", "mmss"], default="minutes", help="How the time of arrival will be formatted")
     parser.add_argument("-d", "--delay", default=15, help="Delay between requests")
+    parser.add_argument("-n", "--no-fix", action="store_true", help="Do not fix incorrect names from the API's response")
+
 
     args = parser.parse_args()
 
-    stations = get_stations()
+    stations = get_stations(not args.no_fix)
 
     selected_station = None
 
